@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ElecPro — Devis & Factures</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f1923;
+  --surface: #162030;
+  --surface2: #1e2d40;
+  --border: rgba(255,255,255,0.07);
+  --accent: #f0a500;
+  --accent2: #e8610a;
+  --text: #f0ece4;
+  --muted: #7a8fa8;
+  --danger: #e84b4b;
+  --success: #2ecc8a;
+  --radius: 14px;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
+
+/* === LAYOUT === */
+#app { display: flex; flex-direction: column; height: 100dvh; }
+.topbar { 
+  background: var(--surface); 
+  border-bottom: 1px solid var(--border);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-back { 
+  background: var(--surface2); border: none; color: var(--text);
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 18px; flex-shrink: 0;
+}
+.topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+.topbar-action { 
+  background: var(--accent); border: none; color: #0f1923;
+  padding: 8px 14px; border-radius: 10px;
+  font-family: var(--font); font-size: 13px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+}
+.content { flex: 1; overflow-y: auto; padding: 18px; padding-bottom: 90px; }
+.nav { 
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; padding: 10px 0 16px;
+  z-index: 100;
+}
+.nav-item { 
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; cursor: pointer; padding: 4px 0;
+  color: var(--muted); font-size: 11px; font-weight: 500;
+  border: none; background: none; font-family: var(--font);
+  transition: color 0.15s;
+}
+.nav-item.active { color: var(--accent); }
+.nav-icon { font-size: 22px; line-height: 1; }
+
+/* === SCREENS === */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* === HOME === */
+.greeting { margin-bottom: 24px; }
+.greeting h1 { font-size: 22px; font-weight: 600; }
+.greeting p { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+}
+.stat-label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat-value.accent { color: var(--accent); }
+.stat-value.success { color: var(--success); }
+.quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+.quick-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+  cursor: pointer; text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+.quick-btn:active { background: var(--surface2); }
+.quick-btn-icon { font-size: 24px; margin-bottom: 8px; }
+.quick-btn-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.quick-btn-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.quick-btn.primary { border-color: rgba(240,165,0,0.3); background: rgba(240,165,0,0.07); }
+.section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.doc-list { display: flex; flex-direction: column; gap: 8px; }
+.doc-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: background 0.15s;
+}
+.doc-item:active { background: var(--surface2); }
+.doc-badge { 
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.doc-badge.devis { background: rgba(232,97,10,0.15); }
+.doc-badge.facture { background: rgba(240,165,0,0.15); }
+.doc-info { flex: 1; min-width: 0; }
+.doc-num { font-size: 13px; font-weight: 600; }
+.doc-client { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-right { text-align: right; flex-shrink: 0; }
+.doc-amount { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.doc-status { font-size: 11px; margin-top: 2px; }
+.status-paid { color: var(--success); }
+.status-pending { color: var(--accent); }
+.status-draft { color: var(--muted); }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; line-height: 1.5; }
+
+/* === LISTE === */
+.filter-row { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-pill {
+  padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 500;
+  cursor: pointer; white-space: nowrap; font-family: var(--font);
+  transition: all 0.15s;
+}
+.filter-pill.active { background: var(--accent); color: #0f1923; border-color: var(--accent); }
+.search-input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px; color: var(--text);
+  font-family: var(--font); font-size: 14px; outline: none;
+  margin-bottom: 14px;
+}
+.search-input::placeholder { color: var(--muted); }
+
+/* === FORM === */
+.form-section { margin-bottom: 24px; }
+.form-section-title {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+.field input, .field select, .field textarea {
+  width: 100%; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; color: var(--text);
+  font-family: var(--font); font-size: 14px; outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8fa8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+.field textarea { resize: none; min-height: 80px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* Lignes de prestation */
+.lines-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.line-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px;
+  position: relative;
+}
+.line-desc { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+.line-meta { display: flex; gap: 6px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.line-meta span { background: var(--surface2); padding: 3px 8px; border-radius: 6px; }
+.line-total { font-size: 14px; font-weight: 600; color: var(--accent); margin-top: 8px; }
+.line-delete { 
+  position: absolute; top: 12px; right: 12px;
+  background: rgba(232,75,75,0.12); border: none; color: var(--danger);
+  width: 28px; height: 28px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px;
+}
+.add-line-btn {
+  width: 100%; background: rgba(240,165,0,0.07); border: 1px dashed rgba(240,165,0,0.3);
+  border-radius: var(--radius); padding: 14px;
+  color: var(--accent); font-family: var(--font); font-size: 14px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+/* Totaux */
+.totals-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-top: 16px;
+}
+.totals-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+.totals-row.total { 
+  border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px;
+  font-size: 17px; font-weight: 600;
+}
+.totals-row.total .val { color: var(--accent); }
+.tva-note { font-size: 11px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+/* === BTN ACTIONS === */
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.btn { 
+  padding: 14px; border-radius: var(--radius); border: none;
+  font-family: var(--font); font-size: 14px; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: #0f1923; }
+.btn-secondary { background: var(--surface2); color: var(--text); }
+.btn-danger { background: rgba(232,75,75,0.12); color: var(--danger); border: 1px solid rgba(232,75,75,0.2); }
+.btn-success { background: rgba(46,204,138,0.12); color: var(--success); border: 1px solid rgba(46,204,138,0.2); }
+.btn-full { grid-column: 1 / -1; }
+
+/* === CLIENTS === */
+.client-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; margin-bottom: 8px;
+}
+.client-avatar {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: var(--surface2); display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 600; color: var(--accent); flex-shrink: 0;
+  font-family: var(--mono);
+}
+.client-name { font-size: 15px; font-weight: 500; }
+.client-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* === SETTINGS === */
+.settings-group { margin-bottom: 24px; }
+.settings-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px; cursor: pointer;
+}
+.settings-label { font-size: 14px; font-weight: 500; }
+.settings-value { font-size: 13px; color: var(--muted); }
+
+/* === MODAL === */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 200; display: flex; align-items: flex-end;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border-radius: 20px 20px 0 0;
+  width: 100%; padding: 20px 18px 36px;
+  transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+  max-height: 92dvh; overflow-y: auto;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 18px; }
+
+/* === TOAST === */
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 20px;
+  font-size: 14px; font-weight: 500; z-index: 300;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: rgba(46,204,138,0.4); color: var(--success); }
+
+/* === PREVIEW MODAL === */
+.preview-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  z-index: 300; display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.preview-overlay.open { opacity: 1; pointer-events: all; }
+.preview-topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 18px; display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0;
+}
+.preview-body {
+  flex: 1; overflow-y: auto; padding: 16px;
+  background: #e8e8e8;
+}
+.preview-page {
+  background: white; max-width: 600px; margin: 0 auto;
+  padding: 28px 24px; border-radius: 4px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  font-family: Arial, sans-serif; color: #1a1a1a;
+}
+.pv-header { background: #0f1923; padding: 18px 20px; margin: -28px -24px 20px; border-radius: 4px 4px 0 0; }
+.pv-accent { height: 3px; background: #f0a500; margin: 0 -24px; margin-top: -20px; margin-bottom: 20px; }
+.pv-type { color: #f0a500; font-size: 20px; font-weight: 700; }
+.pv-num { color: #fff; font-size: 11px; margin-top: 3px; }
+.pv-date { color: #8fa8c0; font-size: 9px; margin-top: 2px; }
+.pv-company { text-align: right; }
+.pv-company-name { color: #fff; font-size: 13px; font-weight: 700; }
+.pv-company-info { color: #8fa8c0; font-size: 9px; line-height: 1.6; margin-top: 3px; }
+.pv-head-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.pv-client-box { background: #f0f4f8; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; }
+.pv-client-label { font-size: 8px; color: #7a8fa8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.pv-client-name { font-size: 13px; font-weight: 700; }
+.pv-client-info { font-size: 10px; color: #666; margin-top: 2px; }
+.pv-objet { font-size: 10px; color: #555; margin-bottom: 14px; }
+.pv-objet strong { color: #333; }
+.pv-table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 14px; }
+.pv-table th { background: #0f1923; color: white; padding: 6px 8px; text-align: left; font-size: 9px; }
+.pv-table th:last-child, .pv-table td:last-child { text-align: right; }
+.pv-table td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+.pv-table tr:nth-child(even) td { background: #f8fafc; }
+.pv-totals { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.pv-totals-box { background: #f0f4f8; border-radius: 6px; padding: 10px 14px; min-width: 200px; }
+.pv-tot-row { display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; color: #555; }
+.pv-tot-total { display: flex; justify-content: space-between; background: #f0a500; border-radius: 4px; padding: 6px 10px; margin-top: 6px; font-weight: 700; font-size: 11px; color: #0f1923; }
+.pv-iban { background: #f0f4f8; border-radius: 6px; padding: 8px 12px; font-size: 9px; margin-bottom: 10px; }
+.pv-iban strong { display: block; color: #7a8fa8; text-transform: uppercase; font-size: 8px; letter-spacing: 0.05em; margin-bottom: 2px; }
+.pv-mention { font-size: 8px; color: #aaa; line-height: 1.5; border-top: 1px solid #eee; padding-top: 8px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOPBAR -->
+<div class="topbar" id="topbar">
+  <button class="topbar-back" id="back-btn" style="display:none" onclick="goBack()">←</button>
+  <div class="topbar-title" id="topbar-title">⚡ ElecPro</div>
+  <button class="topbar-action" id="topbar-action" style="display:none"></button>
+</div>
+
+<!-- CONTENU -->
+<div class="content" id="main-content">
+
+  <!-- ACCUEIL -->
+  <div class="screen active" id="screen-home">
+    <div class="greeting">
+      <h1>Bonjour 👋</h1>
+      <p id="greeting-sub">Chargement...</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Ce mois</div>
+        <div class="stat-value accent" id="stat-ca">0 €</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">En attente</div>
+        <div class="stat-value" id="stat-pending">0 €</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button class="quick-btn primary" onclick="showNewDoc('devis')">
+        <div class="quick-btn-icon">📋</div>
+        <div class="quick-btn-label">Nouveau devis</div>
+        <div class="quick-btn-sub">Créer rapidement</div>
+      </button>
+      <button class="quick-btn" onclick="showNewDoc('facture')">
+        <div class="quick-btn-icon">🧾</div>
+        <div class="quick-btn-label">Nouvelle facture</div>
+        <div class="quick-btn-sub">Créer rapidement</div>
+      </button>
+    </div>
+    <div class="section-title">Récents</div>
+    <div class="doc-list" id="recent-list"></div>
+  </div>
+
+  <!-- LISTE DOCS -->
+  <div class="screen" id="screen-docs">
+    <div class="filter-row">
+      <button class="filter-pill active" onclick="filterDocs('all', this)">Tous</button>
+      <button class="filter-pill" onclick="filterDocs('devis', this)">Devis</button>
+      <button class="filter-pill" onclick="filterDocs('facture', this)">Factures</button>
+      <button class="filter-pill" onclick="filterDocs('paid', this)">Payées</button>
+      <button class="filter-pill" onclick="filterDocs('pending', this)">En attente</button>
+    </div>
+    <input class="search-input" type="search" placeholder="🔍  Rechercher..." oninput="searchDocs(this.value)">
+    <div class="doc-list" id="docs-list"></div>
+  </div>
+
+  <!-- NOUVEAU DOC -->
+  <div class="screen" id="screen-new-doc">
+    <div class="form-section">
+      <div class="form-section-title">Informations client</div>
+      <div class="field">
+        <label>Client</label>
+        <select id="doc-client-select" onchange="onClientSelect(this.value)">
+          <option value="">— Sélectionner ou nouveau client —</option>
+        </select>
+      </div>
+      <div id="client-fields">
+        <div class="field-row">
+          <div class="field"><label>Prénom</label><input type="text" id="doc-client-prenom" placeholder="Jean"></div>
+          <div class="field"><label>Nom</label><input type="text" id="doc-client-nom" placeholder="Dupont"></div>
+        </div>
+        <div class="field"><label>Adresse</label><input type="text" id="doc-client-adresse" placeholder="12 rue des Roses, 57000 Metz"></div>
+        <div class="field"><label>Téléphone</label><input type="tel" id="doc-client-tel" placeholder="06 00 00 00 00"></div>
+        <div class="field"><label>Email</label><input type="email" id="doc-client-email" placeholder="jean.dupont@email.com"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Détails du document</div>
+      <div class="field">
+        <label>Objet / Description travaux</label>
+        <textarea id="doc-objet" placeholder="Installation tableau électrique, pose prises..."></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Date</label><input type="date" id="doc-date"></div>
+        <div class="field"><label id="doc-date2-label">Validité (jours)</label><input type="number" id="doc-date2" value="30" min="1"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Prestations</div>
+      <div class="lines-list" id="lines-list"></div>
+      <button class="add-line-btn" onclick="openAddLine()">＋ Ajouter une prestation</button>
+    </div>
+    <div class="totals-card" id="totals-card">
+      <div class="totals-row"><span>Sous-total HT</span><span class="val" id="total-ht">0,00 €</span></div>
+      <div class="totals-row"><span>TVA (20%)</span><span class="val" id="total-tva">0,00 €</span></div>
+      <div class="totals-row total"><span>TOTAL TTC</span><span class="val" id="total-ttc">0,00 €</span></div>
+      <div class="tva-note">Saisie en TTC · TVA 20% calculée automatiquement</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="saveDraft()">💾 Brouillon</button>
+      <button class="btn btn-primary" onclick="previewDoc()">👁 Aperçu PDF</button>
+    </div>
+  </div>
+
+  <!-- DETAIL DOC -->
+  <div class="screen" id="screen-doc-detail">
+    <div id="doc-detail-content"></div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="screen" id="screen-clients">
+    <div class="doc-list" id="clients-list"></div>
+  </div>
+
+  <!-- NOUVEAU CLIENT -->
+  <div class="screen" id="screen-new-client">
+    <div class="form-section">
+      <div class="form-section-title">Identité</div>
+      <div class="field-row">
+        <div class="field"><label>Prénom</label><input type="text" id="nc-prenom" placeholder="Jean"></div>
+        <div class="field"><label>Nom</label><input type="text" id="nc-nom" placeholder="Dupont"></div>
+      </div>
+      <div class="field"><label>Société (optionnel)</label><input type="text" id="nc-societe" placeholder="SCI Les Roses"></div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Contact</div>
+      <div class="field"><label>Adresse</label><input type="text" id="nc-adresse" placeholder="12 rue des Roses, 57000 Metz"></div>
+      <div class="field"><label>Téléphone</label><input type="tel" id="nc-tel" placeholder="06 00 00 00 00"></div>
+      <div class="field"><label>Email</label><input type="email" id="nc-email" placeholder="jean.dupont@email.com"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goBack()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveClient()">Enregistrer</button>
+    </div>
+  </div>
+
+  <!-- PARAMÈTRES -->
+  <div class="screen" id="screen-settings">
+    <div class="settings-group">
+      <div class="form-section-title">Mon entreprise</div>
+      <div class="field"><label>Prénom & Nom</label><input type="text" id="s-nom" placeholder="Mohamed Electricien"></div>
+      <div class="field"><label>Numéro SIRET</label><input type="text" id="s-siret" placeholder="000 000 000 00000" inputmode="numeric"></div>
+      <div class="field"><label>Numéro TVA intracommunautaire</label><input type="text" id="s-tva-num" placeholder="FR00000000000"></div>
+      <div class="field"><label>Adresse</label><input type="text" id="s-adresse" placeholder="12 rue Voltaire, 57300 Hagondange"></div>
+      <div class="field-row">
+        <div class="field"><label>Téléphone</label><input type="tel" id="s-tel" placeholder="06 00 00 00 00"></div>
+        <div class="field"><label>Email</label><input type="email" id="s-email" placeholder="contact@email.com"></div>
+      </div>
+      <div class="field"><label>IBAN (pour paiement)</label><input type="text" id="s-iban" placeholder="FR76 0000 0000 0000 0000 0000 000"></div>
+      <div class="field"><label>Mention légale facture</label><textarea id="s-mention" placeholder="Garantie décennale n°... · Assurance RC Pro n°..."></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-full" onclick="saveSettings()">✓ Enregistrer</button>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-item active" data-screen="home" onclick="navTo('home', this)">
+    <span class="nav-icon">🏠</span><span>Accueil</span>
+  </button>
+  <button class="nav-item" data-screen="docs" onclick="navTo('docs', this)">
+    <span class="nav-icon">📂</span><span>Documents</span>
+  </button>
+  <button class="nav-item" data-screen="clients" onclick="navTo('clients', this)">
+    <span class="nav-icon">👥</span><span>Clients</span>
+  </button>
+  <button class="nav-item" data-screen="settings" onclick="navTo('settings', this)">
+    <span class="nav-icon">⚙️</span><span>Réglages</span>
+  </button>
+</nav>
+
+</div><!-- /app -->
+
+<!-- MODAL AJOUT LIGNE -->
+<div class="modal-overlay" id="modal-line">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Ajouter une prestation</div>
+    <div class="field"><label>Description</label><input type="text" id="line-desc" placeholder="Pose prise de courant"></div>
+    <div class="field-row">
+      <div class="field"><label>Quantité</label><input type="number" id="line-qty" value="1" min="0.1" step="0.1"></div>
+      <div class="field"><label>Unité</label>
+        <select id="line-unit">
+          <option>u</option><option>h</option><option>m</option><option>m²</option><option>m³</option><option>forfait</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Prix unitaire TTC (€)</label><input type="number" id="line-price" placeholder="0.00" step="0.01" min="0"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('modal-line')">Annuler</button>
+      <button class="btn btn-primary" onclick="addLine()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRÉVISUALISATION -->
+<div class="preview-overlay" id="preview-overlay">
+  <div class="preview-topbar">
+    <button class="topbar-back" onclick="closePreview()">←</button>
+    <div class="topbar-title" id="preview-title">Aperçu</div>
+    <button class="topbar-action" id="preview-dl-btn">⬇ Télécharger</button>
+  </div>
+  <div class="preview-body" id="preview-body"></div>
+</div>
+
+<!-- MODAL CLIENT EXISTANT -->
+<div class="modal-overlay" id="modal-doc-actions">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-doc-title">Actions</div>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="modal-doc-btns"></div>
+  </div>
+</div>
+
+<!-- MODAL EMAIL MANQUANT -->
+<div class="modal-overlay" id="modal-mail-prompt">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📧 Adresse email du client</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5;">Ce client n'a pas d'email enregistré. Entrez son adresse pour ouvrir le mail — elle sera mémorisée.</p>
+    <div class="field">
+      <label>Email client</label>
+      <input type="email" id="mail-prompt-input" placeholder="client@email.com" inputmode="email">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closeModal('modal-mail-prompt')">Annuler</button>
+      <button class="btn btn-primary" onclick="confirmMailSend()">✉️ Ouvrir mail</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let DB = {
+  settings: {},
+  clients: [],
+  documents: [],
+  nextDevisNum: 1,
+  nextFactureNum: 1
+};
+let currentLines = [];
+let currentDocType = 'devis';
+let editingDocId = null;
+let screenStack = [];
+let currentDocFilter = 'all';
+let searchQuery = '';
+
+// ===== STORAGE =====
+function save() { localStorage.setItem('elecpro_db', JSON.stringify(DB)); }
+function load() {
+  const d = localStorage.getItem('elecpro_db');
+  if (d) DB = JSON.parse(d);
+}
+
+// ===== INIT =====
+load();
+document.addEventListener('DOMContentLoaded', () => {
+  setTodayDate();
+  renderHome();
+  renderClients();
+  renderDocs();
+  loadSettings();
+});
+
+function setTodayDate() {
+  const d = new Date().toISOString().split('T')[0];
+  const el = document.getElementById('doc-date');
+  if (el) el.value = d;
+}
+
+// ===== NAVIGATION =====
+let activeNav = 'home';
+
+function navTo(screen, btn) {
+  screenStack = [];
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  activeNav = screen;
+  updateTopbar(screen);
+  document.getElementById('back-btn').style.display = 'none';
+  if (screen === 'home') renderHome();
+  if (screen === 'docs') renderDocs();
+  if (screen === 'clients') renderClients();
+}
+
+function pushScreen(screen, title, actionLabel, actionFn) {
+  screenStack.push(activeNav);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.getElementById('back-btn').style.display = 'flex';
+  document.getElementById('topbar-title').textContent = title;
+  if (actionLabel) {
+    document.getElementById('topbar-action').style.display = 'block';
+    document.getElementById('topbar-action').textContent = actionLabel;
+    document.getElementById('topbar-action').onclick = actionFn;
+  } else {
+    document.getElementById('topbar-action').style.display = 'none';
+  }
+}
+
+function goBack() {
+  if (screenStack.length === 0) return;
+  const prev = screenStack.pop();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + prev).classList.add('active');
+  if (screenStack.length === 0) {
+    document.getElementById('back-btn').style.display = 'none';
+    updateTopbar(prev);
+  }
+  if (prev === 'home') renderHome();
+  if (prev === 'docs') renderDocs();
+  if (prev === 'clients') renderClients();
+}
+
+function updateTopbar(screen) {
+  const titles = { home: '⚡ ElecPro', docs: 'Documents', clients: 'Clients', settings: 'Paramètres' };
+  document.getElementById('topbar-title').textContent = titles[screen] || '';
+  document.getElementById('topbar-action').style.display = 'none';
+}
+
+// ===== HOME =====
+function renderHome() {
+  const now = new Date();
+  const month = now.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
+  document.getElementById('greeting-sub').textContent = month.charAt(0).toUpperCase() + month.slice(1);
+
+  const docs = DB.documents;
+  const m = now.getMonth(); const y = now.getFullYear();
+  let ca = 0, pending = 0;
+  docs.forEach(d => {
+    const dd = new Date(d.date);
+    if (d.type === 'facture' && d.status === 'paid' && dd.getMonth() === m && dd.getFullYear() === y) ca += d.totalTTC;
+    if (d.type === 'facture' && d.status === 'pending') pending += d.totalTTC;
+  });
+  document.getElementById('stat-ca').textContent = formatEur(ca);
+  document.getElementById('stat-pending').textContent = formatEur(pending);
+
+  const recent = [...docs].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+  const el = document.getElementById('recent-list');
+  el.innerHTML = recent.length ? recent.map(docCard).join('') :
+    '<div class="empty-state"><div class="empty-icon">📋</div><p>Aucun document pour l\'instant.<br>Créez votre premier devis !</p></div>';
+}
+
+// ===== DOCUMENTS =====
+function docCard(d) {
+  const statusMap = { draft: ['Brouillon','status-draft'], pending: ['En attente','status-pending'], paid: ['Payée','status-paid'], sent: ['Envoyé','status-pending'] };
+  const [statusLabel, statusClass] = statusMap[d.status] || ['—',''];
+  const badgeClass = d.type === 'devis' ? 'devis' : 'facture';
+  const badgeIcon = d.type === 'devis' ? '📋' : '🧾';
+  return `<div class="doc-item" onclick="openDoc('${d.id}')">
+    <div class="doc-badge ${badgeClass}">${badgeIcon}</div>
+    <div class="doc-info">
+      <div class="doc-num">${d.number} · ${d.type === 'devis' ? 'Devis' : 'Facture'}</div>
+      <div class="doc-client">${d.clientName}</div>
+    </div>
+    <div class="doc-right">
+      <div class="doc-amount">${formatEur(d.totalTTC)}</div>
+      <div class="doc-status ${statusClass}">${statusLabel}</div>
+    </div>
+  </div>`;
+}
+
+function renderDocs() {
+  let docs = [...DB.documents];
+  if (currentDocFilter === 'devis') docs = docs.filter(d => d.type === 'devis');
+  else if (currentDocFilter === 'facture') docs = docs.filter(d => d.type === 'facture');
+  else if (currentDocFilter === 'paid') docs = docs.filter(d => d.status === 'paid');
+  else if (currentDocFilter === 'pending') docs = docs.filter(d => d.status === 'pending');
+  if (searchQuery) docs = docs.filter(d => d.clientName.toLowerCase().includes(searchQuery) || d.number.toLowerCase().includes(searchQuery) || (d.objet || '').toLowerCase().includes(searchQuery));
+  docs.sort((a, b) => new Date(b.date) - new Date(a.date));
+  const el = document.getElementById('docs-list');
+  el.innerHTML = docs.length ? docs.map(docCard).join('') :
+    '<div class="empty-state"><div class="empty-icon">📂</div><p>Aucun document trouvé.</p></div>';
+}
+
+function filterDocs(f, btn) {
+  currentDocFilter = f;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  renderDocs();
+}
+function searchDocs(v) { searchQuery = v.toLowerCase(); renderDocs(); }
+
+function openDoc(id) {
+  const doc = DB.documents.find(d => d.id === id);
+  if (!doc) return;
+  const statusMap = { draft: 'Brouillon', pending: 'En attente', paid: 'Payée', sent: 'Envoyé' };
+  const linesHtml = doc.lines.map(l =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <div><div style="font-weight:500">${l.desc}</div><div style="color:var(--muted);margin-top:2px">${l.qty} ${l.unit} × ${formatEur(l.price)}</div></div>
+      <div style="font-weight:600">${formatEur(l.qty * l.price)}</div>
+    </div>`).join('');
+  document.getElementById('doc-detail-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div>
+        <div style="font-size:20px;font-weight:700">${doc.number}</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:3px">${new Date(doc.date).toLocaleDateString('fr-FR')}</div>
+      </div>
+      <span style="background:var(--surface2);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500">${statusMap[doc.status]||doc.status}</span>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">CLIENT</div>
+      <div style="font-weight:600">${doc.clientName}</div>
+      ${doc.clientAdresse ? `<div style="font-size:13px;color:var(--muted);margin-top:4px">${doc.clientAdresse}</div>` : ''}
+      ${doc.clientTel ? `<div style="font-size:13px;color:var(--muted)">${doc.clientTel}</div>` : ''}
+    </div>
+    ${doc.objet ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px"><div style="font-size:12px;color:var(--muted);margin-bottom:6px">OBJET</div><div style="font-size:14px">${doc.objet}</div></div>` : ''}
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">PRESTATIONS</div>
+      ${linesHtml}
+    </div>
+    <div class="totals-card">
+      <div class="totals-row"><span>Sous-total HT</span><span>${formatEur(doc.totalHT)}</span></div>
+      <div class="totals-row"><span>TVA 20%</span><span>${formatEur(doc.totalTVA)}</span></div>
+      <div class="totals-row total"><span>TOTAL TTC</span><span class="val">${formatEur(doc.totalTTC)}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px">
+      <button class="btn btn-primary" onclick="showPreview('${id}')">👁 Aperçu</button>
+      <button class="btn btn-secondary" onclick="sendByMail('${id}')">✉️ Mail</button>
+      <button class="btn btn-secondary" onclick="openDocActions('${id}')">⋯ Actions</button>
+    </div>`;
+  pushScreen('doc-detail', `${doc.type === 'devis' ? 'Devis' : 'Facture'} · ${doc.number}`, null, null);
+}
+
+function openDocActions(id) {
+  const doc = DB.documents.find(d => d.id === id);
+  if (!doc) return;
+  document.getElementById('modal-doc-title').textContent = doc.number;
+  const btns = document.getElementById('modal-doc-btns');
+  let html = '';
+  if (doc.type === 'devis' && doc.status !== 'paid') {
+    html += `<button class="btn btn-success" onclick="convertToFacture('${id}');closeModal('modal-doc-actions')">🔄 Convertir en facture</button>`;
+  }
+  if (doc.type === 'facture' && doc.status === 'pending') {
+    html += `<button class="btn btn-success" onclick="markPaid('${id}');closeModal('modal-doc-actions')">✓ Marquer comme payée</button>`;
+  }
+  html += `<button class="btn btn-danger" onclick="deleteDoc('${id}');closeModal('modal-doc-actions')">🗑 Supprimer</button>`;
+  btns.innerHTML = html;
+  openModal('modal-doc-actions');
+}
+
+function convertToFacture(id) {
+  const doc = DB.documents.find(d => d.id === id);
+  if (!doc) return;
+  const num = 'FAC-' + String(DB.nextFactureNum).padStart(4, '0');
+  DB.nextFactureNum++;
+  const newDoc = { ...doc, id: uid(), type: 'facture', number: num, status: 'pending', date: new Date().toISOString().split('T')[0] };
+  DB.documents.push(newDoc);
+  save();
+  toast('Facture créée : ' + num, 'success');
+  goBack();
+  renderDocs();
+}
+
+function markPaid(id) {
+  const doc = DB.documents.find(d => d.id === id);
+  if (doc) { doc.status = 'paid'; save(); toast('Facture marquée comme payée ✓', 'success'); renderHome(); renderDocs(); }
+}
+
+function deleteDoc(id) {
+  DB.documents = DB.documents.filter(d => d.id !== id);
+  save(); toast('Document supprimé'); goBack();
+}
+
+// ===== NOUVEAU DOC =====
+function showNewDoc(type) {
+  currentDocType = type;
+  currentLines = [];
+  editingDocId = null;
+  setTodayDate();
+  document.getElementById('doc-date2-label').textContent = type === 'devis' ? 'Validité (jours)' : 'Échéance (jours)';
+  document.getElementById('doc-date2').value = type === 'devis' ? '30' : '30';
+  document.getElementById('doc-client-select').value = '';
+  ['doc-client-prenom','doc-client-nom','doc-client-adresse','doc-client-tel','doc-client-email','doc-objet'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  updateClientSelect();
+  renderLines();
+  updateTotals();
+  pushScreen('new-doc', type === 'devis' ? 'Nouveau devis' : 'Nouvelle facture', null, null);
+}
+
+function updateClientSelect() {
+  const sel = document.getElementById('doc-client-select');
+  sel.innerHTML = '<option value="">— Nouveau client —</option>';
+  DB.clients.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.prenom + ' ' + c.nom + (c.societe ? ' (' + c.societe + ')' : '');
+    sel.appendChild(opt);
+  });
+}
+
+function onClientSelect(id) {
+  if (!id) return;
+  const c = DB.clients.find(cl => cl.id === id);
+  if (!c) return;
+  document.getElementById('doc-client-prenom').value = c.prenom;
+  document.getElementById('doc-client-nom').value = c.nom;
+  document.getElementById('doc-client-adresse').value = c.adresse || '';
+  document.getElementById('doc-client-tel').value = c.tel || '';
+  document.getElementById('doc-client-email').value = c.email || '';
+}
+
+// === Lignes ===
+function openAddLine() { 
+  document.getElementById('line-desc').value = '';
+  document.getElementById('line-qty').value = 1;
+  document.getElementById('line-price').value = '';
+  openModal('modal-line');
+  setTimeout(() => document.getElementById('line-desc').focus(), 300);
+}
+
+function addLine() {
+  const desc = document.getElementById('line-desc').value.trim();
+  const qty = parseFloat(document.getElementById('line-qty').value) || 1;
+  const price = parseFloat(document.getElementById('line-price').value) || 0;
+  const unit = document.getElementById('line-unit').value;
+  if (!desc) { toast('Entrez une description'); return; }
+  currentLines.push({ id: uid(), desc, qty, price, unit });
+  renderLines();
+  updateTotals();
+  closeModal('modal-line');
+}
+
+function removeLine(id) {
+  currentLines = currentLines.filter(l => l.id !== id);
+  renderLines();
+  updateTotals();
+}
+
+function renderLines() {
+  const el = document.getElementById('lines-list');
+  el.innerHTML = currentLines.map(l => `
+    <div class="line-item">
+      <div class="line-desc">${l.desc}</div>
+      <div class="line-meta">
+        <span>${l.qty} ${l.unit}</span>
+        <span>${formatEur(l.price)} / ${l.unit}</span>
+      </div>
+      <div class="line-total">${formatEur(l.qty * l.price)} TTC</div>
+      <button class="line-delete" onclick="removeLine('${l.id}')">✕</button>
+    </div>`).join('');
+}
+
+function updateTotals() {
+  // Les prix saisis sont TTC. HT = TTC / 1.20
+  const ttc = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
+  const ht = ttc / 1.20;
+  const tva = ttc - ht;
+  document.getElementById('total-ht').textContent = formatEur(ht);
+  document.getElementById('total-tva').textContent = formatEur(tva);
+  document.getElementById('total-ttc').textContent = formatEur(ttc);
+}
+
+function buildDocData(status) {
+  const prenom = document.getElementById('doc-client-prenom').value.trim();
+  const nom = document.getElementById('doc-client-nom').value.trim();
+  if (!prenom && !nom) { toast('Renseignez le client'); return null; }
+  if (currentLines.length === 0) { toast('Ajoutez au moins une prestation'); return null; }
+  const ttc = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
+  const ht = ttc / 1.20;
+  const tva = ttc - ht;
+  const prefix = currentDocType === 'devis' ? 'DEV' : 'FAC';
+  const num_val = currentDocType === 'devis' ? DB.nextDevisNum : DB.nextFactureNum;
+  const number = editingDocId ? DB.documents.find(d => d.id === editingDocId)?.number : (prefix + '-' + String(num_val).padStart(4,'0'));
+  return {
+    id: editingDocId || uid(),
+    type: currentDocType,
+    number,
+    status,
+    date: document.getElementById('doc-date').value,
+    delay: document.getElementById('doc-date2').value,
+    clientId: document.getElementById('doc-client-select').value || null,
+    clientName: prenom + ' ' + nom,
+    clientPrenom: prenom, clientNom: nom,
+    clientAdresse: document.getElementById('doc-client-adresse').value.trim(),
+    clientTel: document.getElementById('doc-client-tel').value.trim(),
+    clientEmail: document.getElementById('doc-client-email').value.trim(),
+    objet: document.getElementById('doc-objet').value.trim(),
+    lines: [...currentLines],
+    totalHT: ht, totalTVA: tva, totalTTC: ttc
+  };
+}
+
+function saveDraft() {
+  const d = buildDocData('draft');
+  if (!d) return;
+  saveDoc(d);
+  toast('Brouillon enregistré', 'success');
+}
+
+function saveAndExport() {
+  const d = buildDocData(currentDocType === 'facture' ? 'pending' : 'sent');
+  if (!d) return;
+  saveDoc(d);
+  generatePDF(d.id);
+}
+
+function saveDoc(d) {
+  const idx = DB.documents.findIndex(x => x.id === d.id);
+  if (idx >= 0) DB.documents[idx] = d;
+  else {
+    DB.documents.push(d);
+    if (!editingDocId) {
+      if (currentDocType === 'devis') DB.nextDevisNum++;
+      else DB.nextFactureNum++;
+    }
+  }
+  save();
+  renderHome();
+  renderDocs();
+}
+
+// ===== PDF =====
+function generatePDF(docId) {
+  const doc = DB.documents.find(d => d.id === docId);
+  if (!doc) return;
+  const s = DB.settings;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, margin = 18;
+  let y = margin;
+
+  // Couleurs
+  const C_DARK = [15, 25, 35];
+  const C_ACCENT = [240, 165, 0];
+  const C_MUTED = [100, 120, 140];
+  const C_LIGHT = [240, 244, 248];
+  const C_WHITE = [255, 255, 255];
+
+  // Header bande
+  pdf.setFillColor(...C_DARK);
+  pdf.rect(0, 0, W, 44, 'F');
+  
+  // Barre accent
+  pdf.setFillColor(...C_ACCENT);
+  pdf.rect(0, 44, W, 2.5, 'F');
+
+  // Type document
+  pdf.setTextColor(...C_ACCENT);
+  pdf.setFontSize(22);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text(doc.type === 'devis' ? 'DEVIS' : 'FACTURE', margin, 20);
+  
+  // Numéro
+  pdf.setTextColor(...C_WHITE);
+  pdf.setFontSize(11);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(doc.number, margin, 30);
+  
+  // Date
+  pdf.setTextColor(180, 195, 210);
+  pdf.setFontSize(9);
+  pdf.text('Date : ' + fmtDate(doc.date), margin, 38);
+  if (doc.delay) {
+    const label = doc.type === 'devis' ? 'Valable ' + doc.delay + ' jours' : 'Échéance : ' + doc.delay + ' jours';
+    pdf.text(label, margin + 45, 38);
+  }
+
+  // Infos entreprise (droite dans header)
+  if (s.nom) {
+    pdf.setTextColor(...C_WHITE);
+    pdf.setFontSize(11);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(s.nom, W - margin, 18, { align: 'right' });
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(180, 195, 210);
+    let ey = 26;
+    if (s.adresse) { pdf.text(s.adresse, W - margin, ey, { align: 'right' }); ey += 5; }
+    if (s.tel) { pdf.text(s.tel, W - margin, ey, { align: 'right' }); ey += 5; }
+    if (s.email) { pdf.text(s.email, W - margin, ey, { align: 'right' }); ey += 5; }
+    if (s.siret) { pdf.text('SIRET : ' + s.siret, W - margin, ey, { align: 'right' }); ey += 5; }
+    if (s.tvaNum) { pdf.text('N° TVA : ' + s.tvaNum, W - margin, ey, { align: 'right' }); }
+  }
+
+  y = 56;
+
+  // Bloc client
+  pdf.setFillColor(...C_LIGHT);
+  pdf.roundedRect(margin, y, W - margin * 2, 30, 3, 3, 'F');
+  pdf.setTextColor(...C_MUTED);
+  pdf.setFontSize(8);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('CLIENT', margin + 8, y + 8);
+  pdf.setTextColor(...C_DARK);
+  pdf.setFontSize(11);
+  pdf.text(doc.clientName, margin + 8, y + 15);
+  pdf.setFontSize(9);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setTextColor(...C_MUTED);
+  let cx = margin + 8;
+  if (doc.clientAdresse) { pdf.text(doc.clientAdresse, cx, y + 22); }
+  if (doc.clientTel) { pdf.text(doc.clientTel, W / 2, y + 22); }
+
+  y += 38;
+
+  // Objet
+  if (doc.objet) {
+    pdf.setTextColor(...C_MUTED);
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('OBJET : ', margin, y);
+    pdf.setTextColor(...C_DARK);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(doc.objet, margin + 16, y);
+    y += 10;
+  }
+
+  // Tableau prestations
+  const colDesc = margin, colQty = 100, colUnit = 120, colPU = 140, colTotal = 168;
+  
+  // Header tableau
+  pdf.setFillColor(...C_DARK);
+  pdf.rect(margin, y, W - margin * 2, 9, 'F');
+  pdf.setTextColor(...C_WHITE);
+  pdf.setFontSize(8.5);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text('DÉSIGNATION', colDesc + 3, y + 6);
+  pdf.text('QTÉ', colQty, y + 6, { align: 'right' });
+  pdf.text('UNITÉ', colUnit, y + 6);
+  pdf.text('P.U. TTC', colPU + 3, y + 6);
+  pdf.text('TOTAL TTC', W - margin - 3, y + 6, { align: 'right' });
+  y += 9;
+
+  // Lignes
+  doc.lines.forEach((l, i) => {
+    if (i % 2 === 0) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, W - margin * 2, 8, 'F');
+    }
+    pdf.setTextColor(...C_DARK);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.text(l.desc.substring(0, 48), colDesc + 3, y + 5.5);
+    pdf.text(String(l.qty), colQty, y + 5.5, { align: 'right' });
+    pdf.text(l.unit, colUnit, y + 5.5);
+    pdf.text(formatEurPdf(l.price), colPU + 3, y + 5.5);
+    pdf.text(formatEurPdf(l.qty * l.price), W - margin - 3, y + 5.5, { align: 'right' });
+    y += 8;
+  });
+
+  y += 6;
+
+  // Totaux
+  const totW = 80, totX = W - margin - totW;
+  pdf.setFillColor(...C_LIGHT);
+  pdf.roundedRect(totX, y, totW, 28, 3, 3, 'F');
+
+  pdf.setFontSize(9);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setTextColor(...C_MUTED);
+  pdf.text('Sous-total HT', totX + 5, y + 8);
+  pdf.setTextColor(...C_DARK);
+  pdf.text(formatEurPdf(doc.totalHT), totX + totW - 5, y + 8, { align: 'right' });
+
+  pdf.setTextColor(...C_MUTED);
+  pdf.text('TVA (20%)', totX + 5, y + 16);
+  pdf.setTextColor(...C_DARK);
+  pdf.text(formatEurPdf(doc.totalTVA), totX + totW - 5, y + 16, { align: 'right' });
+
+  // Total TTC bande
+  pdf.setFillColor(...C_ACCENT);
+  pdf.roundedRect(totX, y + 21, totW, 10, 3, 3, 'F');
+  pdf.setTextColor(...C_DARK);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(10);
+  pdf.text('TOTAL TTC', totX + 5, y + 28);
+  pdf.text(formatEurPdf(doc.totalTTC), totX + totW - 5, y + 28, { align: 'right' });
+
+  y += 46;
+
+  // IBAN / paiement (facture)
+  if (doc.type === 'facture' && s.iban) {
+    pdf.setFillColor(...C_LIGHT);
+    pdf.roundedRect(margin, y, W - margin * 2, 14, 3, 3, 'F');
+    pdf.setTextColor(...C_MUTED);
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('RÈGLEMENT PAR VIREMENT', margin + 5, y + 6);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(...C_DARK);
+    pdf.text('IBAN : ' + s.iban, margin + 5, y + 12);
+    y += 20;
+  }
+
+  // Mention légale
+  if (s.mention) {
+    pdf.setTextColor(...C_MUTED);
+    pdf.setFontSize(7.5);
+    pdf.setFont('helvetica', 'normal');
+    const lines = pdf.splitTextToSize(s.mention, W - margin * 2);
+    pdf.text(lines, margin, y + 5);
+    y += lines.length * 4 + 8;
+  }
+
+  // Footer
+  pdf.setFillColor(...C_DARK);
+  pdf.rect(0, 287, W, 10, 'F');
+  pdf.setFillColor(...C_ACCENT);
+  pdf.rect(0, 287, W, 1, 'F');
+  pdf.setTextColor(180, 195, 210);
+  pdf.setFontSize(7.5);
+  pdf.text('Document généré par ElecPro', W / 2, 294, { align: 'center' });
+
+  const filename = doc.number + '_' + doc.clientName.replace(/\s+/g, '_') + '.pdf';
+  pdf.save(filename);
+  toast('PDF généré : ' + filename, 'success');
+}
+
+// ===== PRÉVISUALISATION =====
+let previewDocId = null;
+
+function previewDoc() {
+  const d = buildDocData(currentDocType === 'facture' ? 'pending' : 'sent');
+  if (!d) return;
+  saveDoc(d);
+  previewDocId = d.id;
+  showPreview(d.id);
+}
+
+function showPreview(docId) {
+  const doc = DB.documents.find(d => d.id === docId);
+  if (!doc) return;
+  const s = DB.settings;
+  previewDocId = docId;
+  document.getElementById('preview-title').textContent = doc.number + ' — Aperçu';
+  document.getElementById('preview-dl-btn').onclick = () => { generatePDF(docId); };
+
+  // Bouton mail dans la preview
+  let mailBtn = document.getElementById('preview-mail-btn');
+  if (!mailBtn) {
+    mailBtn = document.createElement('button');
+    mailBtn.id = 'preview-mail-btn';
+    mailBtn.className = 'topbar-back';
+    mailBtn.style.cssText = 'width:auto;padding:0 12px;font-size:13px;font-weight:600;background:var(--surface2);border:none;color:var(--text);border-radius:10px;height:36px;cursor:pointer;';
+    document.querySelector('.preview-topbar').insertBefore(mailBtn, document.getElementById('preview-dl-btn'));
+  }
+  mailBtn.textContent = '✉️ Mail';
+  mailBtn.onclick = () => sendByMail(docId);
+
+  const linesHtml = doc.lines.map((l, i) => `
+    <tr>
+      <td>${l.desc}</td>
+      <td style="text-align:center">${l.qty} ${l.unit}</td>
+      <td style="text-align:right">${formatEur(l.price)}</td>
+      <td>${formatEur(l.qty * l.price)}</td>
+    </tr>`).join('');
+
+  document.getElementById('preview-body').innerHTML = `
+    <div class="pv-page" style="background:white;max-width:600px;margin:0 auto;padding:0;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,0.3);font-family:Arial,sans-serif;color:#1a1a1a;overflow:hidden;">
+      <div style="background:#0f1923;padding:18px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="color:#f0a500;font-size:20px;font-weight:700">${doc.type === 'devis' ? 'DEVIS' : 'FACTURE'}</div>
+            <div style="color:#fff;font-size:11px;margin-top:3px">${doc.number}</div>
+            <div style="color:#8fa8c0;font-size:9px;margin-top:2px">Date : ${fmtDate(doc.date)}${doc.delay ? ' · ' + (doc.type === 'devis' ? 'Valable ' : 'Échéance ') + doc.delay + ' jours' : ''}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="color:#fff;font-size:13px;font-weight:700">${s.nom || ''}</div>
+            <div style="color:#8fa8c0;font-size:9px;line-height:1.7;margin-top:3px">
+              ${s.adresse ? s.adresse + '<br>' : ''}
+              ${s.tel ? s.tel + ' · ' : ''}${s.email || ''}<br>
+              ${s.siret ? 'SIRET : ' + s.siret : ''}
+              ${s.tvaNum ? ' · TVA : ' + s.tvaNum : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="height:3px;background:#f0a500;"></div>
+      <div style="padding:18px 20px;">
+        <div style="background:#f0f4f8;border-radius:6px;padding:12px 14px;margin-bottom:14px;">
+          <div style="font-size:8px;color:#7a8fa8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">CLIENT</div>
+          <div style="font-size:13px;font-weight:700">${doc.clientName}</div>
+          <div style="font-size:10px;color:#666;margin-top:2px">${[doc.clientAdresse, doc.clientTel, doc.clientEmail].filter(Boolean).join(' · ')}</div>
+        </div>
+        ${doc.objet ? `<div style="font-size:10px;color:#555;margin-bottom:14px;"><strong style="color:#333">Objet : </strong>${doc.objet}</div>` : ''}
+        <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+          <thead>
+            <tr>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:left;font-size:9px;">DÉSIGNATION</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:center;font-size:9px;">QTÉ</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">P.U. TTC</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">TOTAL TTC</th>
+            </tr>
+          </thead>
+          <tbody>${linesHtml}</tbody>
+        </table>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+          <div style="background:#f0f4f8;border-radius:6px;padding:10px 14px;min-width:200px;">
+            <div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;color:#555;"><span>Sous-total HT</span><span>${formatEur(doc.totalHT)}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;color:#555;"><span>TVA (20%)</span><span>${formatEur(doc.totalTVA)}</span></div>
+            <div style="display:flex;justify-content:space-between;background:#f0a500;border-radius:4px;padding:6px 10px;margin-top:6px;font-weight:700;font-size:11px;color:#0f1923;"><span>TOTAL TTC</span><span>${formatEur(doc.totalTTC)}</span></div>
+          </div>
+        </div>
+        ${s.iban && doc.type === 'facture' ? `<div style="background:#f0f4f8;border-radius:6px;padding:8px 12px;font-size:9px;margin-bottom:10px;"><strong style="display:block;color:#7a8fa8;text-transform:uppercase;font-size:8px;letter-spacing:0.05em;margin-bottom:2px">Règlement par virement</strong>IBAN : ${s.iban}</div>` : ''}
+        ${s.mention ? `<div style="font-size:8px;color:#aaa;line-height:1.5;border-top:1px solid #eee;padding-top:8px;margin-top:4px;">${s.mention}</div>` : ''}
+        <div style="text-align:center;font-size:8px;color:#ccc;margin-top:16px;padding-top:8px;border-top:1px solid #eee;">Document généré par ElecPro</div>
+      </div>
+    </div>`;
+  document.getElementById('preview-overlay').classList.add('open');
+}
+
+function closePreview() {
+  document.getElementById('preview-overlay').classList.remove('open');
+}
+
+// ===== ENVOI PAR MAIL =====
+function sendByMail(docId) {
+  const doc = DB.documents.find(d => d.id === docId);
+  if (!doc) return;
+  const s = DB.settings;
+  const to = doc.clientEmail || '';
+  const typeLabel = doc.type === 'devis' ? 'Devis' : 'Facture';
+  const entreprise = s.nom || 'votre prestataire';
+  const subjectRaw = `${typeLabel} ${doc.number} — ${entreprise}`;
+  const bodyRaw = [
+    `Bonjour ${doc.clientPrenom || doc.clientName},`,
+    '',
+    `Veuillez trouver ci-joint le ${typeLabel.toLowerCase()} n°${doc.number} d'un montant de ${formatEur(doc.totalTTC)}.`,
+    doc.objet ? `Objet des travaux : ${doc.objet}` : '',
+    '',
+    doc.type === 'facture' && s.iban ? `Règlement par virement bancaire :\nIBAN : ${s.iban}` : '',
+    '',
+    `N'hésitez pas à me contacter pour toute question.`,
+    '',
+    `Cordialement,`,
+    s.nom || '',
+    s.tel || '',
+    s.email || '',
+  ].filter(l => l !== null && l !== undefined).join('\n');
+
+  if (!to) {
+    // Email client manquant : demander via modal
+    document.getElementById('mail-prompt-input').value = '';
+    document.getElementById('modal-mail-prompt').dataset.docId = docId;
+    document.getElementById('modal-mail-prompt').dataset.subject = encodeURIComponent(subjectRaw);
+    document.getElementById('modal-mail-prompt').dataset.body = encodeURIComponent(bodyRaw);
+    openModal('modal-mail-prompt');
+    setTimeout(() => document.getElementById('mail-prompt-input').focus(), 300);
+    return;
+  }
+  launchMail(docId, to, encodeURIComponent(subjectRaw), encodeURIComponent(bodyRaw));
+}
+
+function launchMail(docId, to, subject, body) {
+  generatePDF(docId);
+  setTimeout(() => { window.location.href = `mailto:${to}?subject=${subject}&body=${body}`; }, 900);
+}
+
+function confirmMailSend() {
+  const modal = document.getElementById('modal-mail-prompt');
+  const docId = modal.dataset.docId;
+  const subject = modal.dataset.subject;
+  const body = modal.dataset.body;
+  const email = document.getElementById('mail-prompt-input').value.trim();
+  if (!email || !email.includes('@')) { toast('Adresse email invalide'); return; }
+  // Mémoriser l'email sur le document et le client
+  const doc = DB.documents.find(d => d.id === docId);
+  if (doc) {
+    doc.clientEmail = email;
+    if (doc.clientId) { const c = DB.clients.find(c => c.id === doc.clientId); if (c) c.email = email; }
+    save();
+  }
+  closeModal('modal-mail-prompt');
+  launchMail(docId, email, subject, body);
+}
+
+// ===== CLIENTS =====
+function renderClients() {
+  const el = document.getElementById('clients-list');
+  if (!DB.clients.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><p>Aucun client enregistré.<br>Ils seront sauvegardés lors de la création d\'un document.</p></div>';
+    return;
+  }
+  el.innerHTML = DB.clients.map(c => `
+    <div class="client-item">
+      <div class="client-avatar">${(c.prenom[0] || '') + (c.nom[0] || '')}</div>
+      <div>
+        <div class="client-name">${c.prenom} ${c.nom}${c.societe ? ' — ' + c.societe : ''}</div>
+        <div class="client-sub">${[c.tel, c.email].filter(Boolean).join(' · ')}</div>
+      </div>
+    </div>`).join('');
+  updateTopbar('clients');
+}
+
+function saveClient() {
+  const prenom = document.getElementById('nc-prenom').value.trim();
+  const nom = document.getElementById('nc-nom').value.trim();
+  if (!prenom || !nom) { toast('Prénom et nom requis'); return; }
+  const c = { id: uid(), prenom, nom, societe: document.getElementById('nc-societe').value.trim(), adresse: document.getElementById('nc-adresse').value.trim(), tel: document.getElementById('nc-tel').value.trim(), email: document.getElementById('nc-email').value.trim() };
+  DB.clients.push(c);
+  save();
+  toast('Client enregistré ✓', 'success');
+  goBack();
+  renderClients();
+}
+
+// ===== SETTINGS =====
+function loadSettings() {
+  const s = DB.settings;
+  ['nom','siret','tva-num','adresse','tel','email','iban','mention'].forEach(k => {
+    const el = document.getElementById('s-' + k);
+    if (el && s[k.replace('-','')] !== undefined) el.value = s[k.replace('-','')] || s[k] || '';
+  });
+  // Fix key mapping
+  if (s.nom) document.getElementById('s-nom').value = s.nom;
+  if (s.siret) document.getElementById('s-siret').value = s.siret;
+  if (s.tvaNum) document.getElementById('s-tva-num').value = s.tvaNum;
+  if (s.adresse) document.getElementById('s-adresse').value = s.adresse;
+  if (s.tel) document.getElementById('s-tel').value = s.tel;
+  if (s.email) document.getElementById('s-email').value = s.email;
+  if (s.iban) document.getElementById('s-iban').value = s.iban;
+  if (s.mention) document.getElementById('s-mention').value = s.mention;
+}
+function saveSettings() {
+  DB.settings = {
+    nom: document.getElementById('s-nom').value.trim(),
+    siret: document.getElementById('s-siret').value.trim(),
+    tvaNum: document.getElementById('s-tva-num').value.trim(),
+    adresse: document.getElementById('s-adresse').value.trim(),
+    tel: document.getElementById('s-tel').value.trim(),
+    email: document.getElementById('s-email').value.trim(),
+    iban: document.getElementById('s-iban').value.trim(),
+    mention: document.getElementById('s-mention').value.trim()
+  };
+  save();
+  toast('Paramètres sauvegardés ✓', 'success');
+}
+
+// ===== MODAL =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ===== TOAST =====
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ===== UTILS =====
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function formatEur(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function formatEurPdf(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function fmtDate(s) { if (!s) return ''; return new Date(s).toLocaleDateString('fr-FR'); }
+
+// ===== SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
