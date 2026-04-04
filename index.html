@@ -415,10 +415,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <label>Objet / Description travaux</label>
         <textarea id="doc-objet" placeholder="Installation tableau électrique, pose prises..."></textarea>
       </div>
-      <div class="field-row">
-        <div class="field"><label>Date</label><input type="date" id="doc-date"></div>
-        <div class="field"><label id="doc-date2-label">Validité (jours)</label><input type="number" id="doc-date2" value="30" min="1"></div>
-      </div>
+      <div class="field"><label>Date</label><input type="date" id="doc-date"></div>
     </div>
     <div class="form-section">
       <div class="form-section-title">Prestations</div>
@@ -620,7 +617,10 @@ function navTo(screen, btn) {
   document.getElementById('back-btn').style.display = 'none';
   if (screen === 'home') renderHome();
   if (screen === 'docs') renderDocs();
-  if (screen === 'clients') renderClients();
+  if (screen === 'clients') {
+    renderClients();
+    updateTopbar('clients');
+  }
 }
 
 function pushScreen(screen, title, actionLabel, actionFn) {
@@ -655,7 +655,17 @@ function goBack() {
 function updateTopbar(screen) {
   const titles = { home: '⚡ ElecPro', docs: 'Documents', clients: 'Clients', settings: 'Paramètres' };
   document.getElementById('topbar-title').textContent = titles[screen] || '';
-  document.getElementById('topbar-action').style.display = 'none';
+  const actionBtn = document.getElementById('topbar-action');
+  if (screen === 'clients') {
+    actionBtn.style.display = 'block';
+    actionBtn.textContent = '+ Nouveau';
+    actionBtn.onclick = () => {
+      ['nc-prenom','nc-nom','nc-societe','nc-adresse','nc-tel','nc-email'].forEach(id => { document.getElementById(id).value = ''; });
+      pushScreen('new-client', 'Nouveau client', null, null);
+    };
+  } else {
+    actionBtn.style.display = 'none';
+  }
 }
 
 // ===== HOME =====
@@ -807,8 +817,6 @@ function showNewDoc(type) {
   currentLines = [];
   editingDocId = null;
   setTodayDate();
-  document.getElementById('doc-date2-label').textContent = type === 'devis' ? 'Validité (jours)' : 'Échéance (jours)';
-  document.getElementById('doc-date2').value = type === 'devis' ? '30' : '30';
   document.getElementById('doc-client-select').value = '';
   ['doc-client-prenom','doc-client-nom','doc-client-adresse','doc-client-tel','doc-client-email','doc-objet'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   updateClientSelect();
@@ -901,7 +909,6 @@ function buildDocData(status) {
     number,
     status,
     date: document.getElementById('doc-date').value,
-    delay: document.getElementById('doc-date2').value,
     clientId: document.getElementById('doc-client-select').value || null,
     clientName: prenom + ' ' + nom,
     clientPrenom: prenom, clientNom: nom,
