@@ -411,11 +411,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     </div>
     <div class="form-section">
       <div class="form-section-title">Détails du document</div>
+      <div class="field-row">
+        <div class="field"><label>Numéro</label><input type="text" id="doc-number" placeholder="FAC-0001"></div>
+        <div class="field"><label>Date</label><input type="date" id="doc-date"></div>
+      </div>
       <div class="field">
         <label>Objet / Description travaux</label>
         <textarea id="doc-objet" placeholder="Installation tableau électrique, pose prises..."></textarea>
       </div>
-      <div class="field"><label>Date</label><input type="date" id="doc-date"></div>
     </div>
     <div class="form-section">
       <div class="form-section-title">Prestations</div>
@@ -596,6 +599,16 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDocs();
   loadSettings();
 });
+
+function nextNumber(type) {
+  const prefix = type === 'devis' ? 'DEV' : 'FAC';
+  const nums = DB.documents
+    .filter(d => d.type === type && d.number && d.number.startsWith(prefix + '-'))
+    .map(d => parseInt(d.number.replace(prefix + '-', ''), 10))
+    .filter(n => !isNaN(n));
+  const max = nums.length ? Math.max(...nums) : 0;
+  return prefix + '-' + String(max + 1).padStart(4, '0');
+}
 
 function setTodayDate() {
   const d = new Date().toISOString().split('T')[0];
@@ -791,8 +804,7 @@ function openDocActions(id) {
 function convertToFacture(id) {
   const doc = DB.documents.find(d => d.id === id);
   if (!doc) return;
-  const num = 'FAC-' + String(DB.nextFactureNum).padStart(4, '0');
-  DB.nextFactureNum++;
+  const num = nextNumber('facture');
   const newDoc = { ...doc, id: uid(), type: 'facture', number: num, status: 'pending', date: new Date().toISOString().split('T')[0] };
   DB.documents.push(newDoc);
   save();
@@ -818,6 +830,7 @@ function showNewDoc(type) {
   editingDocId = null;
   setTodayDate();
   document.getElementById('doc-client-select').value = '';
+  document.getElementById('doc-number').value = nextNumber(type);
   ['doc-client-prenom','doc-client-nom','doc-client-adresse','doc-client-tel','doc-client-email','doc-objet'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
   updateClientSelect();
   renderLines();
@@ -900,9 +913,10 @@ function buildDocData(status) {
   if (!prenom && !nom) { toast('Renseignez le client'); return null; }
   if (currentLines.length === 0) { toast('Ajoutez au moins une prestation'); return null; }
   const total = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
-  const prefix = currentDocType === 'devis' ? 'DEV' : 'FAC';
-  const num_val = currentDocType === 'devis' ? DB.nextDevisNum : DB.nextFactureNum;
-  const number = editingDocId ? DB.documents.find(d => d.id === editingDocId)?.number : (prefix + '-' + String(num_val).padStart(4,'0'));
+  const inputNumber = document.getElementById('doc-number').value.trim();
+  const number = editingDocId
+    ? (DB.documents.find(d => d.id === editingDocId)?.number)
+    : (inputNumber || nextNumber(currentDocType));
   return {
     id: editingDocId || uid(),
     type: currentDocType,
@@ -940,10 +954,6 @@ function saveDoc(d) {
   if (idx >= 0) DB.documents[idx] = d;
   else {
     DB.documents.push(d);
-    if (!editingDocId) {
-      if (currentDocType === 'devis') DB.nextDevisNum++;
-      else DB.nextFactureNum++;
-    }
   }
   save();
   renderHome();
