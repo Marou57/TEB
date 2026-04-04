@@ -1038,82 +1038,71 @@ function generatePDF(docId) {
     y += 10;
   }
 
-  // Tableau prestations
-  const colDesc = margin, colQty = 100, colUnit = 120, colPU = 140, colTotal = 168;
-  
+  // Tableau prestations — colonnes bien proportionnées
+  // |-- DÉSIGNATION (large) --|- QTÉ -|- UNITÉ -|- P.U. TTC -|- TOTAL TTC -|
+  const tLeft = margin;
+  const tRight = W - margin;
+  const tW = tRight - tLeft;
+  const cQty   = tLeft + tW * 0.55; // droite de la col QTÉ
+  const cUnit  = tLeft + tW * 0.68; // droite de la col UNITÉ
+  const cPU    = tLeft + tW * 0.82; // droite de la col P.U.
+  // TOTAL TTC aligné à droite sur tRight
+
   // Header tableau
   pdf.setFillColor(...C_DARK);
-  pdf.rect(margin, y, W - margin * 2, 9, 'F');
+  pdf.rect(tLeft, y, tW, 9, 'F');
   pdf.setTextColor(...C_WHITE);
-  pdf.setFontSize(8.5);
+  pdf.setFontSize(8);
   pdf.setFont('helvetica', 'bold');
-  pdf.text('DÉSIGNATION', colDesc + 3, y + 6);
-  pdf.text('QTÉ', colQty, y + 6, { align: 'right' });
-  pdf.text('UNITÉ', colUnit, y + 6);
-  pdf.text('P.U. HT', colPU + 3, y + 6);
-  pdf.text('TOTAL HT', W - margin - 3, y + 6, { align: 'right' });
+  pdf.text('DÉSIGNATION', tLeft + 3, y + 6);
+  pdf.text('QTÉ', cQty, y + 6, { align: 'right' });
+  pdf.text('UNITÉ', cUnit - 2, y + 6, { align: 'right' });
+  pdf.text('P.U. TTC', cPU, y + 6, { align: 'right' });
+  pdf.text('TOTAL TTC', tRight - 2, y + 6, { align: 'right' });
   y += 9;
 
-  // Lignes
+  // Lignes prestations
   doc.lines.forEach((l, i) => {
     if (i % 2 === 0) {
       pdf.setFillColor(248, 250, 252);
-      pdf.rect(margin, y, W - margin * 2, 8, 'F');
+      pdf.rect(tLeft, y, tW, 8, 'F');
     }
     pdf.setTextColor(...C_DARK);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(9);
-    pdf.text(l.desc.substring(0, 48), colDesc + 3, y + 5.5);
-    pdf.text(String(l.qty), colQty, y + 5.5, { align: 'right' });
-    pdf.text(l.unit, colUnit, y + 5.5);
-    pdf.text(formatEurPdf(l.price), colPU + 3, y + 5.5);
-    pdf.text(formatEurPdf(l.qty * l.price), W - margin - 3, y + 5.5, { align: 'right' });
+    const maxDescW = cQty - tLeft - 5;
+    const descText = pdf.splitTextToSize(l.desc, maxDescW)[0];
+    pdf.text(descText, tLeft + 3, y + 5.5);
+    pdf.text(String(l.qty), cQty, y + 5.5, { align: 'right' });
+    pdf.text(l.unit, cUnit - 2, y + 5.5, { align: 'right' });
+    pdf.text(formatEurPdf(l.price), cPU, y + 5.5, { align: 'right' });
+    pdf.text(formatEurPdf(l.qty * l.price), tRight - 2, y + 5.5, { align: 'right' });
     y += 8;
   });
 
-  // Totaux — franchise TVA : un seul total HT
-  const totW = 80, totX = W - margin - totW;
+  y += 6;
 
+  // Bloc total TTC + mention franchise
+  const totW = 90, totX = tRight - totW;
+
+  // Bande TOTAL TTC
   pdf.setFillColor(...C_ACCENT);
-  pdf.roundedRect(totX, y, totW, 10, 3, 3, 'F');
+  pdf.roundedRect(totX, y, totW, 11, 3, 3, 'F');
   pdf.setTextColor(...C_DARK);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(10);
-  pdf.text('TOTAL HT', totX + 5, y + 7);
-  pdf.text(formatEurPdf(doc.totalTTC), totX + totW - 5, y + 7, { align: 'right' });
+  pdf.text('TOTAL TTC', totX + 5, y + 7.5);
+  pdf.text(formatEurPdf(doc.totalTTC), tRight - 3, y + 7.5, { align: 'right' });
 
-  y += 16;
+  y += 14;
 
-  // Mention franchise TVA
-  pdf.setFillColor(...C_LIGHT);
-  pdf.roundedRect(margin, y, W - margin * 2, 9, 3, 3, 'F');
-  pdf.setTextColor(...C_MUTED);
-  pdf.setFontSize(8);
+  // Mention franchise TVA centrée sous le total
+  pdf.setFontSize(7.5);
   pdf.setFont('helvetica', 'italic');
-  pdf.text('TVA non applicable — article 293 B du CGI', (margin + W - margin) / 2, y + 6, { align: 'center' });
+  pdf.setTextColor(...C_MUTED);
+  pdf.text('TVA non applicable — article 293 B du CGI', W / 2, y + 4, { align: 'center' });
 
-  y += 16;
-
-  // Échéance (factures uniquement)
-  if (doc.type === 'facture' && doc.delay) {
-    const dateDoc = new Date(doc.date);
-    dateDoc.setDate(dateDoc.getDate() + parseInt(doc.delay));
-    const dateEch = dateDoc.toLocaleDateString('fr-FR');
-    pdf.setFillColor(...C_LIGHT);
-    pdf.roundedRect(margin, y, W - margin * 2, 12, 3, 3, 'F');
-    pdf.setTextColor(...C_MUTED);
-    pdf.setFontSize(8);
-    pdf.setFont('helvetica', 'bold');
-    pdf.text('DATE D\'ÉCHÉANCE', margin + 5, y + 5);
-    pdf.setFont('helvetica', 'normal');
-    pdf.setTextColor(...C_DARK);
-    pdf.setFontSize(9);
-    pdf.text(dateEch, margin + 5, y + 10);
-    pdf.setTextColor(...C_MUTED);
-    pdf.setFontSize(8);
-    pdf.text('Paiement à ' + doc.delay + ' jours', W - margin - 5, y + 8, { align: 'right' });
-    y += 18;
-  }
+  y += 12;
 
   // IBAN / paiement (facture)
   if (doc.type === 'facture' && s.iban) {
@@ -1388,7 +1377,12 @@ function toast(msg, type = '') {
 // ===== UTILS =====
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function formatEur(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
-function formatEurPdf(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function formatEurPdf(n) { 
+  const val = Math.round(n * 100) / 100;
+  const parts = val.toFixed(2).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+  return parts.join(',') + ' \u20ac';
+}
 function fmtDate(s) { if (!s) return ''; return new Date(s).toLocaleDateString('fr-FR'); }
 
 // ===== SERVICE WORKER =====
