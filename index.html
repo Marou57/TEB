@@ -426,10 +426,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       <button class="add-line-btn" onclick="openAddLine()">＋ Ajouter une prestation</button>
     </div>
     <div class="totals-card" id="totals-card">
-      <div class="totals-row"><span>Sous-total HT</span><span class="val" id="total-ht">0,00 €</span></div>
-      <div class="totals-row"><span>TVA (20%)</span><span class="val" id="total-tva">0,00 €</span></div>
-      <div class="totals-row total"><span>TOTAL TTC</span><span class="val" id="total-ttc">0,00 €</span></div>
-      <div class="tva-note">Saisie en TTC · TVA 20% calculée automatiquement</div>
+      <div class="totals-row total"><span>TOTAL HT</span><span class="val" id="total-ttc">0,00 €</span></div>
+      <div class="tva-note">TVA non applicable — art. 293 B du CGI</div>
     </div>
     <div class="btn-row">
       <button class="btn btn-secondary" onclick="saveDraft()">💾 Brouillon</button>
@@ -475,7 +473,6 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       <div class="form-section-title">Mon entreprise</div>
       <div class="field"><label>Prénom & Nom</label><input type="text" id="s-nom" placeholder="Mohamed Electricien"></div>
       <div class="field"><label>Numéro SIRET</label><input type="text" id="s-siret" placeholder="000 000 000 00000" inputmode="numeric"></div>
-      <div class="field"><label>Numéro TVA intracommunautaire</label><input type="text" id="s-tva-num" placeholder="FR00000000000"></div>
       <div class="field"><label>Adresse</label><input type="text" id="s-adresse" placeholder="12 rue Voltaire, 57300 Hagondange"></div>
       <div class="field-row">
         <div class="field"><label>Téléphone</label><input type="tel" id="s-tel" placeholder="06 00 00 00 00"></div>
@@ -523,7 +520,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         </select>
       </div>
     </div>
-    <div class="field"><label>Prix unitaire TTC (€)</label><input type="number" id="line-price" placeholder="0.00" step="0.01" min="0"></div>
+    <div class="field"><label>Prix unitaire HT (€)</label><input type="number" id="line-price" placeholder="0.00" step="0.01" min="0"></div>
     <div class="btn-row">
       <button class="btn btn-secondary" onclick="closeModal('modal-line')">Annuler</button>
       <button class="btn btn-primary" onclick="addLine()">Ajouter</button>
@@ -753,9 +750,8 @@ function openDoc(id) {
       ${linesHtml}
     </div>
     <div class="totals-card">
-      <div class="totals-row"><span>Sous-total HT</span><span>${formatEur(doc.totalHT)}</span></div>
-      <div class="totals-row"><span>TVA 20%</span><span>${formatEur(doc.totalTVA)}</span></div>
-      <div class="totals-row total"><span>TOTAL TTC</span><span class="val">${formatEur(doc.totalTTC)}</span></div>
+      <div class="totals-row total"><span>TOTAL HT</span><span class="val">${formatEur(doc.totalTTC)}</span></div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px">TVA non applicable — art. 293 B du CGI</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px">
       <button class="btn btn-primary" onclick="showPreview('${id}')">👁 Aperçu</button>
@@ -879,19 +875,15 @@ function renderLines() {
         <span>${l.qty} ${l.unit}</span>
         <span>${formatEur(l.price)} / ${l.unit}</span>
       </div>
-      <div class="line-total">${formatEur(l.qty * l.price)} TTC</div>
+      <div class="line-total">${formatEur(l.qty * l.price)} HT</div>
       <button class="line-delete" onclick="removeLine('${l.id}')">✕</button>
     </div>`).join('');
 }
 
 function updateTotals() {
-  // Les prix saisis sont TTC. HT = TTC / 1.20
-  const ttc = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
-  const ht = ttc / 1.20;
-  const tva = ttc - ht;
-  document.getElementById('total-ht').textContent = formatEur(ht);
-  document.getElementById('total-tva').textContent = formatEur(tva);
-  document.getElementById('total-ttc').textContent = formatEur(ttc);
+  // Franchise TVA : prix saisi = HT = montant final
+  const total = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
+  document.getElementById('total-ttc').textContent = formatEur(total);
 }
 
 function buildDocData(status) {
@@ -899,9 +891,7 @@ function buildDocData(status) {
   const nom = document.getElementById('doc-client-nom').value.trim();
   if (!prenom && !nom) { toast('Renseignez le client'); return null; }
   if (currentLines.length === 0) { toast('Ajoutez au moins une prestation'); return null; }
-  const ttc = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
-  const ht = ttc / 1.20;
-  const tva = ttc - ht;
+  const total = currentLines.reduce((s, l) => s + l.qty * l.price, 0);
   const prefix = currentDocType === 'devis' ? 'DEV' : 'FAC';
   const num_val = currentDocType === 'devis' ? DB.nextDevisNum : DB.nextFactureNum;
   const number = editingDocId ? DB.documents.find(d => d.id === editingDocId)?.number : (prefix + '-' + String(num_val).padStart(4,'0'));
@@ -920,7 +910,7 @@ function buildDocData(status) {
     clientEmail: document.getElementById('doc-client-email').value.trim(),
     objet: document.getElementById('doc-objet').value.trim(),
     lines: [...currentLines],
-    totalHT: ht, totalTVA: tva, totalTTC: ttc
+    totalHT: total, totalTVA: 0, totalTTC: total
   };
 }
 
@@ -1012,8 +1002,7 @@ function generatePDF(docId) {
     if (s.adresse) { pdf.text(s.adresse, W - margin, ey, { align: 'right' }); ey += 5; }
     if (s.tel) { pdf.text(s.tel, W - margin, ey, { align: 'right' }); ey += 5; }
     if (s.email) { pdf.text(s.email, W - margin, ey, { align: 'right' }); ey += 5; }
-    if (s.siret) { pdf.text('SIRET : ' + s.siret, W - margin, ey, { align: 'right' }); ey += 5; }
-    if (s.tvaNum) { pdf.text('N° TVA : ' + s.tvaNum, W - margin, ey, { align: 'right' }); }
+    if (s.siret) { pdf.text('SIRET : ' + s.siret, W - margin, ey, { align: 'right' }); }
   }
 
   y = 56;
@@ -1061,8 +1050,8 @@ function generatePDF(docId) {
   pdf.text('DÉSIGNATION', colDesc + 3, y + 6);
   pdf.text('QTÉ', colQty, y + 6, { align: 'right' });
   pdf.text('UNITÉ', colUnit, y + 6);
-  pdf.text('P.U. TTC', colPU + 3, y + 6);
-  pdf.text('TOTAL TTC', W - margin - 3, y + 6, { align: 'right' });
+  pdf.text('P.U. HT', colPU + 3, y + 6);
+  pdf.text('TOTAL HT', W - margin - 3, y + 6, { align: 'right' });
   y += 9;
 
   // Lignes
@@ -1082,35 +1071,49 @@ function generatePDF(docId) {
     y += 8;
   });
 
-  y += 6;
-
-  // Totaux
+  // Totaux — franchise TVA : un seul total HT
   const totW = 80, totX = W - margin - totW;
-  pdf.setFillColor(...C_LIGHT);
-  pdf.roundedRect(totX, y, totW, 28, 3, 3, 'F');
 
-  pdf.setFontSize(9);
-  pdf.setFont('helvetica', 'normal');
-  pdf.setTextColor(...C_MUTED);
-  pdf.text('Sous-total HT', totX + 5, y + 8);
-  pdf.setTextColor(...C_DARK);
-  pdf.text(formatEurPdf(doc.totalHT), totX + totW - 5, y + 8, { align: 'right' });
-
-  pdf.setTextColor(...C_MUTED);
-  pdf.text('TVA (20%)', totX + 5, y + 16);
-  pdf.setTextColor(...C_DARK);
-  pdf.text(formatEurPdf(doc.totalTVA), totX + totW - 5, y + 16, { align: 'right' });
-
-  // Total TTC bande
   pdf.setFillColor(...C_ACCENT);
-  pdf.roundedRect(totX, y + 21, totW, 10, 3, 3, 'F');
+  pdf.roundedRect(totX, y, totW, 10, 3, 3, 'F');
   pdf.setTextColor(...C_DARK);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(10);
-  pdf.text('TOTAL TTC', totX + 5, y + 28);
-  pdf.text(formatEurPdf(doc.totalTTC), totX + totW - 5, y + 28, { align: 'right' });
+  pdf.text('TOTAL HT', totX + 5, y + 7);
+  pdf.text(formatEurPdf(doc.totalTTC), totX + totW - 5, y + 7, { align: 'right' });
 
-  y += 46;
+  y += 16;
+
+  // Mention franchise TVA
+  pdf.setFillColor(...C_LIGHT);
+  pdf.roundedRect(margin, y, W - margin * 2, 9, 3, 3, 'F');
+  pdf.setTextColor(...C_MUTED);
+  pdf.setFontSize(8);
+  pdf.setFont('helvetica', 'italic');
+  pdf.text('TVA non applicable — article 293 B du CGI', (margin + W - margin) / 2, y + 6, { align: 'center' });
+
+  y += 16;
+
+  // Échéance (factures uniquement)
+  if (doc.type === 'facture' && doc.delay) {
+    const dateDoc = new Date(doc.date);
+    dateDoc.setDate(dateDoc.getDate() + parseInt(doc.delay));
+    const dateEch = dateDoc.toLocaleDateString('fr-FR');
+    pdf.setFillColor(...C_LIGHT);
+    pdf.roundedRect(margin, y, W - margin * 2, 12, 3, 3, 'F');
+    pdf.setTextColor(...C_MUTED);
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text('DATE D\'ÉCHÉANCE', margin + 5, y + 5);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(...C_DARK);
+    pdf.setFontSize(9);
+    pdf.text(dateEch, margin + 5, y + 10);
+    pdf.setTextColor(...C_MUTED);
+    pdf.setFontSize(8);
+    pdf.text('Paiement à ' + doc.delay + ' jours', W - margin - 5, y + 8, { align: 'right' });
+    y += 18;
+  }
 
   // IBAN / paiement (facture)
   if (doc.type === 'facture' && s.iban) {
@@ -1204,7 +1207,6 @@ function showPreview(docId) {
               ${s.adresse ? s.adresse + '<br>' : ''}
               ${s.tel ? s.tel + ' · ' : ''}${s.email || ''}<br>
               ${s.siret ? 'SIRET : ' + s.siret : ''}
-              ${s.tvaNum ? ' · TVA : ' + s.tvaNum : ''}
             </div>
           </div>
         </div>
@@ -1222,20 +1224,20 @@ function showPreview(docId) {
             <tr>
               <th style="background:#0f1923;color:white;padding:6px 8px;text-align:left;font-size:9px;">DÉSIGNATION</th>
               <th style="background:#0f1923;color:white;padding:6px 8px;text-align:center;font-size:9px;">QTÉ</th>
-              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">P.U. TTC</th>
-              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">TOTAL TTC</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">P.U. HT</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">TOTAL HT</th>
             </tr>
           </thead>
           <tbody>${linesHtml}</tbody>
         </table>
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
-          <div style="background:#f0f4f8;border-radius:6px;padding:10px 14px;min-width:200px;">
-            <div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;color:#555;"><span>Sous-total HT</span><span>${formatEur(doc.totalHT)}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;color:#555;"><span>TVA (20%)</span><span>${formatEur(doc.totalTVA)}</span></div>
-            <div style="display:flex;justify-content:space-between;background:#f0a500;border-radius:4px;padding:6px 10px;margin-top:6px;font-weight:700;font-size:11px;color:#0f1923;"><span>TOTAL TTC</span><span>${formatEur(doc.totalTTC)}</span></div>
+          <div style="min-width:220px;">
+            <div style="display:flex;justify-content:space-between;background:#f0a500;border-radius:4px;padding:6px 10px;font-weight:700;font-size:11px;color:#0f1923;"><span>TOTAL HT</span><span>${formatEur(doc.totalTTC)}</span></div>
+            <div style="text-align:center;font-size:8px;color:#999;margin-top:6px;font-style:italic;">TVA non applicable — article 293 B du CGI</div>
           </div>
         </div>
         ${s.iban && doc.type === 'facture' ? `<div style="background:#f0f4f8;border-radius:6px;padding:8px 12px;font-size:9px;margin-bottom:10px;"><strong style="display:block;color:#7a8fa8;text-transform:uppercase;font-size:8px;letter-spacing:0.05em;margin-bottom:2px">Règlement par virement</strong>IBAN : ${s.iban}</div>` : ''}
+        ${doc.type === 'facture' && doc.delay ? (() => { const d = new Date(doc.date); d.setDate(d.getDate() + parseInt(doc.delay)); return `<div style="background:#f0f4f8;border-radius:6px;padding:8px 12px;font-size:9px;margin-bottom:10px;display:flex;justify-content:space-between;"><span><strong style="display:block;color:#7a8fa8;text-transform:uppercase;font-size:8px;letter-spacing:0.05em;margin-bottom:2px">Échéance</strong>${d.toLocaleDateString('fr-FR')}</span><span style="color:#999;font-size:8px;align-self:flex-end">Paiement à ${doc.delay} jours</span></div>`; })() : ''}
         ${s.mention ? `<div style="font-size:8px;color:#aaa;line-height:1.5;border-top:1px solid #eee;padding-top:8px;margin-top:4px;">${s.mention}</div>` : ''}
         <div style="text-align:center;font-size:8px;color:#ccc;margin-top:16px;padding-top:8px;border-top:1px solid #eee;">Document généré par ElecPro</div>
       </div>
@@ -1348,7 +1350,6 @@ function loadSettings() {
   // Fix key mapping
   if (s.nom) document.getElementById('s-nom').value = s.nom;
   if (s.siret) document.getElementById('s-siret').value = s.siret;
-  if (s.tvaNum) document.getElementById('s-tva-num').value = s.tvaNum;
   if (s.adresse) document.getElementById('s-adresse').value = s.adresse;
   if (s.tel) document.getElementById('s-tel').value = s.tel;
   if (s.email) document.getElementById('s-email').value = s.email;
@@ -1359,7 +1360,6 @@ function saveSettings() {
   DB.settings = {
     nom: document.getElementById('s-nom').value.trim(),
     siret: document.getElementById('s-siret').value.trim(),
-    tvaNum: document.getElementById('s-tva-num').value.trim(),
     adresse: document.getElementById('s-adresse').value.trim(),
     tel: document.getElementById('s-tel').value.trim(),
     email: document.getElementById('s-email').value.trim(),
