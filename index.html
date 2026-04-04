@@ -1181,27 +1181,28 @@ function showPreview(docId) {
   mailBtn.onclick = () => sendByMail(docId);
 
   const linesHtml = doc.lines.map((l, i) => `
-    <tr>
-      <td>${l.desc}</td>
-      <td style="text-align:center">${l.qty} ${l.unit}</td>
-      <td style="text-align:right">${formatEur(l.price)}</td>
-      <td>${formatEur(l.qty * l.price)}</td>
+    <tr style="background:${i % 2 === 0 ? '#f8fafc' : 'white'}">
+      <td style="padding:5px 8px;font-size:10px;">${l.desc}</td>
+      <td style="padding:5px 8px;font-size:10px;text-align:center;">${l.qty}</td>
+      <td style="padding:5px 8px;font-size:10px;text-align:center;">${l.unit}</td>
+      <td style="padding:5px 8px;font-size:10px;text-align:right;white-space:nowrap;">${formatEur(l.price)}</td>
+      <td style="padding:5px 8px;font-size:10px;text-align:right;white-space:nowrap;">${formatEur(l.qty * l.price)}</td>
     </tr>`).join('');
 
   document.getElementById('preview-body').innerHTML = `
-    <div class="pv-page" style="background:white;max-width:600px;margin:0 auto;padding:0;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,0.3);font-family:Arial,sans-serif;color:#1a1a1a;overflow:hidden;">
+    <div style="background:white;max-width:640px;margin:0 auto;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,0.3);font-family:Arial,sans-serif;color:#1a1a1a;overflow:hidden;">
       <div style="background:#0f1923;padding:18px 20px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
           <div>
             <div style="color:#f0a500;font-size:20px;font-weight:700">${doc.type === 'devis' ? 'DEVIS' : 'FACTURE'}</div>
             <div style="color:#fff;font-size:11px;margin-top:3px">${doc.number}</div>
-            <div style="color:#8fa8c0;font-size:9px;margin-top:2px">Date : ${fmtDate(doc.date)}${doc.delay ? ' · ' + (doc.type === 'devis' ? 'Valable ' : 'Échéance ') + doc.delay + ' jours' : ''}</div>
+            <div style="color:#8fa8c0;font-size:9px;margin-top:2px">Date : ${fmtDate(doc.date)}</div>
           </div>
           <div style="text-align:right">
             <div style="color:#fff;font-size:13px;font-weight:700">${s.nom || ''}</div>
             <div style="color:#8fa8c0;font-size:9px;line-height:1.7;margin-top:3px">
               ${s.adresse ? s.adresse + '<br>' : ''}
-              ${s.tel ? s.tel + ' · ' : ''}${s.email || ''}<br>
+              ${s.tel ? s.tel + (s.email ? ' · ' : '') : ''}${s.email || ''}<br>
               ${s.siret ? 'SIRET : ' + s.siret : ''}
             </div>
           </div>
@@ -1215,25 +1216,34 @@ function showPreview(docId) {
           <div style="font-size:10px;color:#666;margin-top:2px">${[doc.clientAdresse, doc.clientTel, doc.clientEmail].filter(Boolean).join(' · ')}</div>
         </div>
         ${doc.objet ? `<div style="font-size:10px;color:#555;margin-bottom:14px;"><strong style="color:#333">Objet : </strong>${doc.objet}</div>` : ''}
-        <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+        <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px;">
+          <colgroup>
+            <col style="width:42%">
+            <col style="width:8%">
+            <col style="width:8%">
+            <col style="width:21%">
+            <col style="width:21%">
+          </colgroup>
           <thead>
             <tr>
               <th style="background:#0f1923;color:white;padding:6px 8px;text-align:left;font-size:9px;">DÉSIGNATION</th>
               <th style="background:#0f1923;color:white;padding:6px 8px;text-align:center;font-size:9px;">QTÉ</th>
-              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">P.U. HT</th>
-              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">TOTAL HT</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:center;font-size:9px;">UNITÉ</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">P.U. TTC</th>
+              <th style="background:#0f1923;color:white;padding:6px 8px;text-align:right;font-size:9px;">TOTAL TTC</th>
             </tr>
           </thead>
           <tbody>${linesHtml}</tbody>
         </table>
         <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
-          <div style="min-width:220px;">
-            <div style="display:flex;justify-content:space-between;background:#f0a500;border-radius:4px;padding:6px 10px;font-weight:700;font-size:11px;color:#0f1923;"><span>TOTAL HT</span><span>${formatEur(doc.totalTTC)}</span></div>
+          <div style="min-width:240px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;background:#f0a500;border-radius:4px;padding:7px 10px;font-weight:700;font-size:11px;color:#0f1923;">
+              <span>TOTAL TTC</span><span style="white-space:nowrap;">${formatEur(doc.totalTTC)}</span>
+            </div>
             <div style="text-align:center;font-size:8px;color:#999;margin-top:6px;font-style:italic;">TVA non applicable — article 293 B du CGI</div>
           </div>
         </div>
         ${s.iban && doc.type === 'facture' ? `<div style="background:#f0f4f8;border-radius:6px;padding:8px 12px;font-size:9px;margin-bottom:10px;"><strong style="display:block;color:#7a8fa8;text-transform:uppercase;font-size:8px;letter-spacing:0.05em;margin-bottom:2px">Règlement par virement</strong>IBAN : ${s.iban}</div>` : ''}
-        ${doc.type === 'facture' && doc.delay ? (() => { const d = new Date(doc.date); d.setDate(d.getDate() + parseInt(doc.delay)); return `<div style="background:#f0f4f8;border-radius:6px;padding:8px 12px;font-size:9px;margin-bottom:10px;display:flex;justify-content:space-between;"><span><strong style="display:block;color:#7a8fa8;text-transform:uppercase;font-size:8px;letter-spacing:0.05em;margin-bottom:2px">Échéance</strong>${d.toLocaleDateString('fr-FR')}</span><span style="color:#999;font-size:8px;align-self:flex-end">Paiement à ${doc.delay} jours</span></div>`; })() : ''}
         ${s.mention ? `<div style="font-size:8px;color:#aaa;line-height:1.5;border-top:1px solid #eee;padding-top:8px;margin-top:4px;">${s.mention}</div>` : ''}
         <div style="text-align:center;font-size:8px;color:#ccc;margin-top:16px;padding-top:8px;border-top:1px solid #eee;">Document généré par ElecPro</div>
       </div>
